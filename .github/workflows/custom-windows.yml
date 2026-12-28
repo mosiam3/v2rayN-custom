@@ -37,7 +37,7 @@ jobs:
         run: |
           $package = "v2rayN-custom-Windows-x64"
           New-Item -ItemType Directory -Force -Path $package | Out-Null
-          Invoke-WebRequest -Uri "https://github.com/2dust/v2rayN-core-bin/raw/refs/heads/master/v2rayN-Windows-64.zip" -OutFile cores.zip
+          Invoke-WebRequest -Uri "https://github.com/2dust/v2rayN-core-bin/raw/refs/heads/master/v2rayN-windows-64.zip" -OutFile cores.zip
           Expand-Archive -Path cores.zip -DestinationPath $package -Force
           Copy-Item -Path publish\* -Destination $package -Recurse -Force
           Compress-Archive -Path "$package\*" -DestinationPath "$package.zip" -CompressionLevel Fastest
