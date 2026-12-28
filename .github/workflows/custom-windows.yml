@@ -30,7 +30,7 @@ jobs:
 
       - name: Build Windows app
         shell: pwsh
-        run: dotnet publish ./v2rayN/v2rayN.csproj -c Release -r win-x64 -p:SelfContained=true -p:EnableWindowsTargeting=true -o publish
+        run: dotnet publish ./v2rayN/v2rayN/v2rayN.csproj -c Release -r win-x64 -p:SelfContained=true -p:EnableWindowsTargeting=true -o publish
 
       - name: Package app and cores
         shell: pwsh
