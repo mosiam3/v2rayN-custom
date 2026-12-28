@@ -19,6 +19,7 @@ public partial class ProfilesViewModel : MyReactiveObject
     private readonly Dictionary<string, bool> _dicHeaderSort = new();
     private SpeedtestService? _speedtestService;
     private string? _pendingSelectIndexId;
+    private readonly CancellationTokenSource _autoRealPingCts = new();
 
     #endregion private prop
 
@@ -250,6 +251,7 @@ public partial class ProfilesViewModel : MyReactiveObject
         #endregion AppEvents
 
         _ = Init();
+        _ = RunAutomaticRealPingAsync(_autoRealPingCts.Token);
     }
 
     private async Task Init()
@@ -259,7 +261,10 @@ public partial class ProfilesViewModel : MyReactiveObject
         SelectedMoveToGroup = new();
 
         await RefreshSubscriptions();
-        //await RefreshServers();
+        if (SelectedSub != null)
+        {
+            await SortByDelayAsync();
+        }
     }
 
     #endregion Init
@@ -336,6 +341,7 @@ public partial class ProfilesViewModel : MyReactiveObject
         _config.SubIndexId = SelectedSub?.Id;
 
         await RefreshServers();
+        await SortByDelayAsync();
 
         await ProfilesFocusInteraction.HandleSafe(RxVoid.Default);
     }
@@ -649,6 +655,56 @@ public partial class ProfilesViewModel : MyReactiveObject
         await RefreshServers();
     }
 
+    private async Task SortByDelayAsync()
+    {
+        _dicHeaderSort[nameof(EServerColName.DelayVal)] = true;
+        await SortServer(nameof(EServerColName.DelayVal));
+    }
+
+    private async Task RunAutomaticRealPingAsync(CancellationToken ct)
+    {
+        var lastRun = DateTimeOffset.UtcNow;
+        while (!ct.IsCancellationRequested)
+        {
+            await Task.Delay(TimeSpan.FromMinutes(1), ct);
+            var interval = Math.Max(_config.SpeedTestItem.AutoRealPingIntervalMinutes ?? 0, 0);
+            if (interval == 0)
+            {
+                lastRun = DateTimeOffset.UtcNow;
+                continue;
+            }
+            if (DateTimeOffset.UtcNow - lastRun < TimeSpan.FromMinutes(interval) ||
+                _speedtestService?.IsRunning == true)
+            {
+                continue;
+            }
+
+            var profiles = await SQLiteHelper.Instance.TableAsync<ProfileItem>().ToListAsync();
+            if (profiles.Count == 0)
+            {
+                lastRun = DateTimeOffset.UtcNow;
+                continue;
+            }
+
+            lastRun = DateTimeOffset.UtcNow;
+            _speedtestService ??= new SpeedtestService(_config, async result =>
+            {
+                RxSchedulers.MainThreadScheduler.Schedule(() => _ = SetSpeedTestResult(result));
+                await Task.CompletedTask;
+            });
+            try
+            {
+                await _speedtestService.RunLoop(ESpeedActionType.Realping, profiles, ct);
+                await SortByDelayAsync();
+            }
+            catch (Exception ex)
+            {
+                Logging.SaveLog(nameof(ProfilesViewModel), ex);
+            }
+            lastRun = DateTimeOffset.UtcNow;
+        }
+    }
+
     public async Task RemoveInvalidServerResult()
     {
         var count = await ConfigHandler.RemoveInvalidServerResult(_config, _config.SubIndexId);
@@ -732,7 +788,14 @@ public partial class ProfilesViewModel : MyReactiveObject
             });
             await Task.CompletedTask;
         });
-        _speedtestService?.RunLoop(actionType, lstSelected);
+        if (_speedtestService != null)
+        {
+            await _speedtestService.RunLoop(actionType, lstSelected);
+            if (actionType is ESpeedActionType.Realping or ESpeedActionType.FastRealping)
+            {
+                await SortByDelayAsync();
+            }
+        }
     }
 
     public void ServerSpeedtestStop()

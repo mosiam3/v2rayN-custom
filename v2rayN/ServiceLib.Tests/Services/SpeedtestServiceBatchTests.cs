@@ -41,6 +41,26 @@ public class SpeedtestServiceBatchTests
         }
     }
 
+    [Test]
+    public async Task RealPingDefaultsToSingleConfigBatchesAndHonorsConfiguredSize()
+    {
+        var profiles = CreateProfiles();
+
+        var sequential = GetRealPingBatches(profiles, null);
+        await sequential.SelectMany(batch => batch).Count().Should().BeEqualTo(profiles.Count);
+        foreach (var batch in sequential)
+        {
+            await batch.Count.Should().BeEqualTo(1);
+        }
+
+        var configured = GetRealPingBatches(profiles, 2);
+        await configured.Count.Should().BeEqualTo(3);
+        foreach (var batch in configured)
+        {
+            await (batch.Count <= 2).Should().BeTrue();
+        }
+    }
+
     private static List<ServerTestItem> CreateProfiles() =>
     [
         new() { CoreType = ECoreType.Xray },
@@ -55,5 +75,12 @@ public class SpeedtestServiceBatchTests
         var service = new SpeedtestService(new Config { SpeedTestItem = new() }, _ => Task.CompletedTask);
         var method = typeof(SpeedtestService).GetMethod("GetTestBatchItem", BindingFlags.Instance | BindingFlags.NonPublic)!;
         return (List<List<ServerTestItem>>)method.Invoke(service, [profiles, pageSize])!;
+    }
+
+    private static List<List<ServerTestItem>> GetRealPingBatches(List<ServerTestItem> profiles, int? batchSize)
+    {
+        var service = new SpeedtestService(new Config { SpeedTestItem = new() { RealPingBatchSize = batchSize } }, _ => Task.CompletedTask);
+        var method = typeof(SpeedtestService).GetMethod("GetRealPingTestBatch", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        return (List<List<ServerTestItem>>)method.Invoke(service, [profiles, 0])!;
     }
 }

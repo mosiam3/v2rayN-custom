@@ -4769,6 +4769,24 @@ namespace ServiceLib.Resx {
                 return ResourceManager.GetString("TbSettingsSpeedPingTestUrl", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   查找类似 Real ping parallel batch size (1 = one at a time) 的本地化字符串。
+        /// </summary>
+        public static string TbSettingsRealPingBatchSize {
+            get {
+                return ResourceManager.GetString("TbSettingsRealPingBatchSize", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 Automatic real ping interval in minutes (0 = off) 的本地化字符串。
+        /// </summary>
+        public static string TbSettingsAutoRealPingIntervalMinutes {
+            get {
+                return ResourceManager.GetString("TbSettingsAutoRealPingIntervalMinutes", resourceCulture);
+            }
+        }
         
         /// <summary>
         ///   查找类似 Speed Test Single Timeout Value 的本地化字符串。

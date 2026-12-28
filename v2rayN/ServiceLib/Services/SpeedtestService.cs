@@ -10,7 +10,19 @@ public class SpeedtestService(Config config, Func<SpeedTestResult, Task> updateF
     private readonly Lock _runLock = new();
     private readonly List<CancellationTokenSource> _runCtsList = [];
     private readonly int _speedTestPageSize = config.SpeedTestItem.SpeedTestPageSize ?? Global.SpeedTestPageSize;
+    private readonly int _realPingBatchSize = Math.Clamp(config.SpeedTestItem.RealPingBatchSize ?? 1, 1, 1000);
     private readonly TimeSpan _delayInterval = TimeSpan.FromSeconds(config.SpeedTestItem.SpeedTestDelayInterval ?? 1);
+
+    public bool IsRunning
+    {
+        get
+        {
+            lock (_runLock)
+            {
+                return _runCtsList.Count > 0;
+            }
+        }
+    }
 
     public Task RunLoop(ESpeedActionType actionType, List<ProfileItem> selecteds, CancellationToken ct = default)
     {
@@ -241,11 +253,7 @@ public class SpeedtestService(Config config, Func<SpeedTestResult, Task> updateF
     private async Task RunRealPingBatchAsync(List<ServerTestItem> lstSelected,
         ConcurrentDictionary<string, byte> completedIds, int pageSize = 0, CancellationToken ct = default)
     {
-        if (pageSize <= 0)
-        {
-            pageSize = Math.Min(lstSelected.Count, _speedTestPageSize);
-        }
-        var lstTest = GetTestBatchItem(lstSelected, pageSize);
+        var lstTest = GetRealPingTestBatch(lstSelected, pageSize);
 
         List<ServerTestItem> lstFailed = [];
         foreach (var lst in lstTest)
@@ -272,9 +280,23 @@ public class SpeedtestService(Config config, Func<SpeedTestResult, Task> updateF
             }
             else
             {
-                await RunMixedTestAsync(lstSelected, completedIds, _config.SpeedTestItem.MixedConcurrencyCount, false, ct);
+                foreach (var item in lstFailed)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    await RunRealPingAsync([item], completedIds, ct);
+                    await Task.Delay(_delayInterval, ct);
+                }
             }
         }
+    }
+
+    private List<List<ServerTestItem>> GetRealPingTestBatch(List<ServerTestItem> selecteds, int pageSize = 0)
+    {
+        if (pageSize <= 0)
+        {
+            pageSize = Math.Min(selecteds.Count, _realPingBatchSize);
+        }
+        return GetTestBatchItem(selecteds, pageSize);
     }
 
     private async Task<bool> RunRealPingAsync(List<ServerTestItem> selecteds,

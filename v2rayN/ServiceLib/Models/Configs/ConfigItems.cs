@@ -164,6 +164,8 @@ public class SpeedTestItem
     public string UdpTestTarget { get; set; }
     public int? SpeedTestPageSize { get; set; }
     public int? SpeedTestDelayInterval { get; set; }
+    public int? RealPingBatchSize { get; set; }
+    public int? AutoRealPingIntervalMinutes { get; set; }
 }
 
 [Serializable]

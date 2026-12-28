@@ -1113,6 +1113,12 @@
   <data name="TbSettingsSpeedPingTestUrl" xml:space="preserve">
     <value>Speed Ping Test URL</value>
   </data>
+  <data name="TbSettingsRealPingBatchSize" xml:space="preserve">
+    <value>Real ping parallel batch size (1 = one at a time)</value>
+  </data>
+  <data name="TbSettingsAutoRealPingIntervalMinutes" xml:space="preserve">
+    <value>Automatic real ping interval in minutes (0 = off)</value>
+  </data>
   <data name="SpeedtestingStop" xml:space="preserve">
     <value>Test terminating...</value>
   </data>

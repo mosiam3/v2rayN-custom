@@ -58,6 +58,8 @@ public partial class OptionSettingViewModel : MyReactiveObject, ICloseable
     [Reactive] public partial string SpeedPingTestUrl { get; set; }
     [Reactive] public partial string UdpTestTarget { get; set; }
     [Reactive] public partial int MixedConcurrencyCount { get; set; }
+    [Reactive] public partial int RealPingBatchSize { get; set; }
+    [Reactive] public partial int AutoRealPingIntervalMinutes { get; set; }
     [Reactive] public partial bool EnableHWA { get; set; }
     [Reactive] public partial string SubConvertUrl { get; set; }
     [Reactive] public partial int MainGirdOrientation { get; set; }
@@ -190,6 +192,8 @@ public partial class OptionSettingViewModel : MyReactiveObject, ICloseable
         SpeedTestTimeout = _config.SpeedTestItem.SpeedTestTimeout;
         SpeedTestUrl = _config.SpeedTestItem.SpeedTestUrl;
         MixedConcurrencyCount = _config.SpeedTestItem.MixedConcurrencyCount;
+        RealPingBatchSize = Math.Clamp(_config.SpeedTestItem.RealPingBatchSize ?? 1, 1, 1000);
+        AutoRealPingIntervalMinutes = Math.Max(_config.SpeedTestItem.AutoRealPingIntervalMinutes ?? 0, 0);
         SpeedPingTestUrl = _config.SpeedTestItem.SpeedPingTestUrl;
         UdpTestTarget = _config.SpeedTestItem.UdpTestTarget;
         EnableHWA = _config.GuiItem.EnableHWA;
@@ -368,6 +372,8 @@ public partial class OptionSettingViewModel : MyReactiveObject, ICloseable
         _config.UiItem.CurrentFontFamily = CurrentFontFamily;
         _config.SpeedTestItem.SpeedTestTimeout = SpeedTestTimeout;
         _config.SpeedTestItem.MixedConcurrencyCount = MixedConcurrencyCount;
+        _config.SpeedTestItem.RealPingBatchSize = Math.Clamp(RealPingBatchSize, 1, 1000);
+        _config.SpeedTestItem.AutoRealPingIntervalMinutes = Math.Max(AutoRealPingIntervalMinutes, 0);
         _config.SpeedTestItem.SpeedTestUrl = SpeedTestUrl;
         _config.SpeedTestItem.SpeedPingTestUrl = SpeedPingTestUrl;
         _config.SpeedTestItem.UdpTestTarget = UdpTestTarget;
