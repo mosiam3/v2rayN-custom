@@ -1,0 +1,54 @@
+name: Custom Windows v2rayN
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Release tag to publish
+        required: true
+        type: string
+  push:
+    tags:
+      - custom-v*
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.1xx
+
+      - name: Build Windows app
+        shell: pwsh
+        run: dotnet publish ./v2rayN/v2rayN.csproj -c Release -r win-x64 -p:SelfContained=true -p:EnableWindowsTargeting=true -o publish
+
+      - name: Package app and cores
+        shell: pwsh
+        run: |
+          $package = "v2rayN-custom-Windows-x64"
+          New-Item -ItemType Directory -Force -Path $package | Out-Null
+          Invoke-WebRequest -Uri "https://github.com/2dust/v2rayN-core-bin/raw/refs/heads/master/v2rayN-Windows-64.zip" -OutFile cores.zip
+          Expand-Archive -Path cores.zip -DestinationPath $package -Force
+          Copy-Item -Path publish\* -Destination $package -Recurse -Force
+          Compress-Archive -Path "$package\*" -DestinationPath "$package.zip" -CompressionLevel Fastest
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
+        shell: pwsh
+        run: |
+          gh release create $env:RELEASE_TAG "v2rayN-custom-Windows-x64.zip" `
+            --repo $env:GITHUB_REPOSITORY `
+            --title "Custom v2rayN Windows — $env:RELEASE_TAG" `
+            --notes "Customized Windows build: configurable real-ping batch size (default 1), automatic real-ping schedule, and delay-sorted profiles."
