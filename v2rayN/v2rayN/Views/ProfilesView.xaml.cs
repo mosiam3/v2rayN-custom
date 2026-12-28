@@ -2,6 +2,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using MaterialDesignThemes.Wpf;
+using ServiceLib.Services;
 using v2rayN.Base;
 using Point = System.Windows.Point;
 
@@ -25,6 +26,10 @@ public partial class ProfilesView
         lstProfiles.SelectionChanged += LstProfiles_SelectionChanged;
         lstProfiles.LoadingRow += LstProfiles_LoadingRow;
         menuSelectAll.Click += menuSelectAll_Click;
+
+        btnSendAdsl.Click += async (_, _) => await SendPingReportAsync(PingReportService.OperatorAdsl);
+        btnSendIrancell.Click += async (_, _) => await SendPingReportAsync(PingReportService.OperatorIrancell);
+        btnSendHamrahAval.Click += async (_, _) => await SendPingReportAsync(PingReportService.OperatorHamrahAval);
 
         if (_config.UiItem.EnableDragDropSort)
         {
@@ -114,6 +119,15 @@ public partial class ProfilesView
                 interaction.SetOutput(RxVoid.Default);
             }).DisposeWith(disposables);
 
+            ViewModel.SendPingReportInteraction.RegisterHandler(interaction =>
+            {
+                var window = new PingReportWindow(interaction.Input)
+                {
+                    Owner = Window.GetWindow(this),
+                };
+                interaction.SetOutput(window.ShowDialog() == true);
+            }).DisposeWith(disposables);
+
             ViewModel.ProfilesFocusInteraction.RegisterHandler(interaction =>
             {
                 lstProfiles.Focus();
@@ -155,6 +169,15 @@ public partial class ProfilesView
     }
 
     #region Event
+
+    private async Task SendPingReportAsync(string operatorKey)
+    {
+        if (ViewModel == null)
+        {
+            return;
+        }
+        await ViewModel.SendPingReportAsync(operatorKey);
+    }
 
     public async Task ShareServer(string url)
     {

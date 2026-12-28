@@ -89,6 +89,33 @@
                     <materialDesign:PackIcon VerticalAlignment="Center" Kind="LightningBolt" />
                 </Button>
                 <Button
+                    x:Name="btnSendAdsl"
+                    Width="30"
+                    Height="30"
+                    Margin="{StaticResource MarginLeftRight4}"
+                    Style="{StaticResource MaterialDesignFloatingActionMiniLightButton}"
+                    ToolTip="Send Real ping results as ADSL">
+                    <materialDesign:PackIcon VerticalAlignment="Center" Kind="Send" />
+                </Button>
+                <Button
+                    x:Name="btnSendIrancell"
+                    Width="30"
+                    Height="30"
+                    Margin="{StaticResource MarginLeftRight4}"
+                    Style="{StaticResource MaterialDesignFloatingActionMiniLightButton}"
+                    ToolTip="Send Real ping results as Irancell">
+                    <materialDesign:PackIcon VerticalAlignment="Center" Kind="Send" />
+                </Button>
+                <Button
+                    x:Name="btnSendHamrahAval"
+                    Width="30"
+                    Height="30"
+                    Margin="{StaticResource MarginLeftRight4}"
+                    Style="{StaticResource MaterialDesignFloatingActionMiniLightButton}"
+                    ToolTip="Send Real ping results as HamrahAval">
+                    <materialDesign:PackIcon VerticalAlignment="Center" Kind="Send" />
+                </Button>
+                <Button
                     x:Name="menuMixedTestServer"
                     Width="30"
                     Height="30"

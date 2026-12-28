@@ -9,6 +9,7 @@ public partial class ProfilesViewModel : MyReactiveObject
     public Interaction<string, RxVoid> ShareServerInteraction { get; } = new();
     public Interaction<RxVoid, RxVoid> DispatcherRefreshServersBizInteraction { get; } = new();
     public Interaction<RxVoid, RxVoid> AdjustMainLvColWidthInteraction { get; } = new();
+    public Interaction<PingReportPreview, bool> SendPingReportInteraction { get; } = new();
 
     public EventChannel<RxVoid> ReloadRequested { get; } = new();
     public EventChannel<RxVoid> RefreshServersRequested { get; } = new();
@@ -330,6 +331,61 @@ public partial class ProfilesViewModel : MyReactiveObject
         {
         }
         await Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Send the Real ping results of the shown group to the hub, after one preview.
+    /// </summary>
+    public async Task SendPingReportAsync(string operatorKey)
+    {
+        try
+        {
+            if (!PingReportService.IsKnownOperator(operatorKey))
+            {
+                return;
+            }
+
+            var lstMeasured = ProfileItems.Where(t => t.Delay != 0).ToList();
+            if (lstMeasured.Count == 0)
+            {
+                NoticeManager.Instance.Enqueue("Run Real ping first, then press send.");
+                return;
+            }
+
+            var itemMap = await AppManager.Instance.GetProfileItemsByIndexIdsAsMap(lstMeasured.Select(t => t.IndexId));
+            var samples = lstMeasured.Select(t => new PingReportSample
+            {
+                Link = itemMap.TryGetValue(t.IndexId, out var item) ? FmtHandler.GetShareUri(item) : null,
+                Delay = t.Delay,
+            });
+
+            var preview = PingReportService.BuildPreview(samples, SelectedSub?.Remarks ?? string.Empty, operatorKey);
+            if (preview.Rows.Count == 0)
+            {
+                NoticeManager.Instance.Enqueue("No Real ping result in this group can be sent.");
+                return;
+            }
+
+            var confirmed = await SendPingReportInteraction.HandleSafe(preview);
+            if (confirmed != true)
+            {
+                return;
+            }
+
+            var result = await new PingReportService().SendAsync(preview);
+            if (result.Success)
+            {
+                NoticeManager.Instance.SendMessageAndEnqueue(result.Message);
+            }
+            else
+            {
+                NoticeManager.Instance.Enqueue(result.Message);
+            }
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog("PingReport", ex);
+        }
     }
 
     #endregion Actions
